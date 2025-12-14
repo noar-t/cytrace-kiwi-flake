@@ -1,6 +1,6 @@
 { lib
 , stdenv
-, fetchurl
+, fetchzip
 , dpkg
 , autoPatchelfHook
 , makeWrapper
@@ -8,15 +8,18 @@
 , glibc
 , ffmpeg
 , SDL2
+, alsa-lib
+, libglvnd
 }:
 
 stdenv.mkDerivation rec {
   pname = "cytrencekiwi";
   version = "1.5.4";
 
-  src = fetchurl {
+  src = fetchzip {
     url = "https://www.cytrence.com/_files/archives/5418d8_5f6436045f46494eae6cfe9df31eae19.zip?dn=CytrenceKiwi-1.5.4-debian13_amd64.zip";
-    sha256 = "e90656de3f9bc864dcf9720b8dd4f86f6a3fedb025fa5e4e79dc776916a739da";
+    sha256 = "ZzyDmgGZuJEWfhE1i2EOKU82OS785KuLaRmeLKPOOms=";
+    stripRoot = false;
   };
 
   nativeBuildInputs = [
@@ -36,14 +39,17 @@ stdenv.mkDerivation rec {
   buildInputs = [
     glibc
     xorg.libX11
+    xorg.libXext
     ffmpeg
     stdenv.cc.cc.lib
     SDL2
+    alsa-lib
+    libglvnd
   ];
 
   unpackPhase = ''
     runHook preUnpack
-    dpkg-deb -x $src .
+    dpkg-deb -x $src/*.deb .
     runHook postUnpack
   '';
 
@@ -69,7 +75,7 @@ stdenv.mkDerivation rec {
 
     # Create wrapper script
     makeWrapper $out/lib/cytrencekiwi/CytrenceKiwi $out/bin/cytrencekiwi \
-      --set LD_LIBRARY_PATH $out/lib/cytrencekiwi
+      --prefix LD_LIBRARY_PATH : $out/lib/cytrencekiwi:${lib.makeLibraryPath buildInputs}
 
     # Install EULA
     mkdir -p $out/share/doc/cytrencekiwi
